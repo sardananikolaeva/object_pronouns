@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object Pronouns — интерактивный тренажёр</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --card:#161d33;
+    --card2:#202944;
+    --line:rgba(255,255,255,.09);
+    --text:#e8ecf8;
+    --muted:#93a0c0;
+    --accent:#6c8cff;
+    --accent2:#a78bfa;
+    --ok:#34d399;
+    --bad:#f87171;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 8% 0%, rgba(108,140,255,.20), transparent 42%),
+      radial-gradient(circle at 92% 8%, rgba(167,139,250,.18), transparent 42%),
+      radial-gradient(circle at 50% 105%, rgba(52,211,153,.10), transparent 55%);
+    background-attachment:fixed;
+    color:var(--text);
+    min-height:100vh;
+    padding:28px 16px 70px;
+    line-height:1.5;
+  }
+  .app{max-width:900px;margin:0 auto}
+
+  /* ---------- HEADER ---------- */
+  header{text-align:center;margin-bottom:26px}
+  h1{
+    font-size:clamp(1.6rem,4vw,2.4rem);
+    margin:0 0 6px;
+    letter-spacing:-.5px;
+    background:linear-gradient(100deg,#8fb0ff,#c4a9ff 55%,#7ef0c9);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .subtitle{color:var(--muted);margin:0;font-size:.95rem}
+
+  /* ---------- CHEATSHEET ---------- */
+  details.cheat{
+    background:rgba(255,255,255,.035);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:0;
+    margin:18px 0 24px;
+    overflow:hidden;
+  }
+  details.cheat summary{
+    cursor:pointer;
+    padding:13px 18px;
+    font-weight:600;
+    font-size:.92rem;
+    color:#bcd0ff;
+    list-style:none;
+    user-select:none;
+  }
+  details.cheat summary::-webkit-details-marker{display:none}
+  details.cheat summary::before{content:"📖  ";}
+  details.cheat[open] summary{border-bottom:1px solid var(--line)}
+  .table-wrap{overflow-x:auto;padding:12px 14px 16px}
+  table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:380px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+  th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.4px}
+  td:first-child{color:#c4b5fd;font-weight:600}
+  td:nth-child(2){color:#7ef0c9;font-weight:600}
+  td:nth-child(3){color:#93c5fd}
+
+  /* ---------- LEVEL NAV ---------- */
+  .levels{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;
+    margin-bottom:22px;
+  }
+  .level-btn{
+    display:flex;align-items:center;gap:9px;
+    background:rgba(255,255,255,.035);
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:12px 14px;
+    border-radius:13px;
+    font:inherit;font-size:.86rem;font-weight:600;
+    cursor:pointer;
+    transition:.22s;
+    text-align:left;
+  }
+  .level-btn:hover{background:rgba(108,140,255,.12);border-color:rgba(108,140,255,.45);color:#dbe4ff;transform:translateY(-2px)}
+  .level-btn .lv-num{
+    display:grid;place-items:center;
+    width:24px;height:24px;flex:0 0 24px;
+    border-radius:8px;
+    background:rgba(108,140,255,.18);
+    color:#9db4ff;
+    font-size:.8rem;
+  }
+  .level-btn.active{
+    background:linear-gradient(140deg,rgba(108,140,255,.28),rgba(167,139,250,.22));
+    border-color:rgba(140,160,255,.65);
+    color:#fff;
+    box-shadow:0 8px 24px -10px rgba(108,140,255,.8);
+  }
+  .level-btn.active .lv-num{background:rgba(255,255,255,.22);color:#fff}
+  .level-btn.done .lv-num{background:rgba(52,211,153,.25);color:#6ee7b7}
+  .lv-check{margin-left:auto;color:var(--ok);font-size:.9rem}
+
+  /* ---------- CARD ---------- */
+  .card{
+    background:linear-gradient(170deg, rgba(30,38,64,.92), rgba(19,25,45,.95));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 24px 24px;
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
+    animation:fade .35s ease;
+  }
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .lv-head{margin-bottom:18px}
+  .lv-badge{
+    display:inline-block;
+    font-size:.7rem;font-weight:700;letter-spacing:.9px;text-transform:uppercase;
+    color:#9db4ff;background:rgba(108,140,255,.15);
+    border:1px solid rgba(108,140,255,.3);
+    padding:4px 10px;border-radius:99px;margin-bottom:8px;
+  }
+  .lv-head h2{margin:0 0 4px;font-size:1.28rem;letter-spacing:-.2px}
+  .lv-desc{margin:0;color:var(--muted);font-size:.88rem}
+
+  /* ---------- PROGRESS ---------- */
+  .progress-wrap{margin:18px 0 20px}
+  .progress-info{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:7px}
+  .score-pill{color:#6ee7b7;font-weight:700}
+  .progress-bar{height:7px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+  .progress-fill{
+    height:100%;width:0;
+    background:linear-gradient(90deg,#6c8cff,#a78bfa 60%,#34d399);
+    border-radius:99px;
+    transition:width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- QUESTION ---------- */
+  .q-text{
+    font-size:1.18rem;
+    margin:0 0 20px;
+    line-height:1.9;
+  }
+  .blank{
+    display:inline-block;
+    min-width:64px;
+    padding:1px 14px;
+    margin:0 3px;
+    border-bottom:2px dashed var(--accent);
+    color:#a9beff;
+    font-weight:700;
+    text-align:center;
+    background:rgba(108,140,255,.10);
+    border-radius:6px 6px 0 0;
+  }
+
+  .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:11px}
+  .option{
+    padding:14px 10px;
+    border-radius:13px;
+    background:var(--card2);
+    border:1.5px solid var(--line);
+    color:var(--text);
+    font:inherit;font-size:1.02rem;font-weight:600;
+    cursor:pointer;
+    transition:.18s;
+  }
+  .option:hover:not(:disabled){border-color:rgba(108,140,255,.75);background:rgba(108,140,255,.14);transform:translateY(-2px)}
+  .option:disabled{cursor:default}
+  .option.correct{background:rgba(52,211,153,.18);border-color:var(--ok);color:#a7f3d0}
+  .option.wrong{background:rgba(248,113,113,.18);border-color:var(--bad);color:#fecaca}
+  .option.dim{opacity:.38}
+
+  /* ---------- FEEDBACK ---------- */
+  .feedback{display:none;margin-top:18px;padding:14px 16px;border-radius:13px;font-size:.9rem}
+  .feedback.show{display:block;animation:fade .25s ease}
+  .feedback.ok{background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.35)}
+  .feedback.bad{background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.35)}
+  .fb-title{font-weight:700;margin-bottom:5px}
+  .feedback.ok .fb-title{color:#6ee7b7}
+  .feedback.bad .fb-title{color:#fca5a5}
+  .fb-text{color:#cfd9f0;line-height:1.65}
+  .fb-text b{color:#fff}
+  .fb-list{margin:9px 0 0;padding-left:18px;color:#cfd9f0;line-height:1.8}
+  .fb-list b.good{color:#6ee7b7}
+
+  /* ---------- STORY ---------- */
+  .story{
+    font-size:1.08rem;
+    line-height:2.5;
+    color:#dbe3f7;
+    background:rgba(255,255,255,.025);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 18px 20px;
+  }
+  .blank-select{
+    appearance:none;-webkit-appearance:none;
+    background:var(--card2);
+    color:#a9beff;
+    border:1.5px solid rgba(108,140,255,.45);
+    border-radius:9px;
+    padding:3px 26px 3px 10px;
+    font:inherit;font-size:.98rem;font-weight:700;
+    cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236c8cff'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 9px center;
+    transition:.18s;
+  }
+  .blank-select:hover:not(:disabled){border-color:var(--accent);background-color:rgba(108,140,255,.14)}
+  .blank-select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,140,255,.18)}
+  .blank-select.correct{border-color:var(--ok);color:#a7f3d0;background-color:rgba(52,211,153,.14)}
+  .blank-select.wrong{border-color:var(--bad);color:#fecaca;background-color:rgba(248,113,113,.14)}
+  option{background:#1a2036;color:#e8ecf8}
+
+  /* ---------- BUTTONS ---------- */
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .actions.center{justify-content:center}
+  .btn{
+    padding:12px 24px;border-radius:12px;border:1.5px solid transparent;
+    font:inherit;font-size:.93rem;font-weight:700;cursor:pointer;transition:.2s;
+  }
+  .btn.primary{
+    background:linear-gradient(100deg,#6c8cff,#a78bfa);
+    color:#0b1020;
+    box-shadow:0 10px 26px -12px rgba(108,140,255,.95);
+  }
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px -12px rgba(140,160,255,1)}
+  .btn.primary:disabled{opacity:.6;cursor:wait;transform:none}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+  .btn.ghost:hover{border-color:rgba(108,140,255,.6);color:#dbe4ff}
+
+  /* ---------- RESULT ---------- */
+  .result{text-align:center;padding:14px 0 6px}
+  .result-emoji{font-size:3.2rem;line-height:1;margin-bottom:10px}
+  .result h2{margin:0 0 14px;font-size:1.35rem}
+  .result-score{font-size:2.3rem;font-weight:800;letter-spacing:-1px;
+    background:linear-gradient(100deg,#8fb0ff,#c4a9ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .result-pct{font-size:.95rem;color:var(--ok);font-weight:700;margin-bottom:8px}
+  .result-msg{color:var(--muted);margin:0 auto;max-width:400px;font-size:.92rem}
+
+  /* ---------- RESULTS / FORMSPREE ---------- */
+  .results-card{
+    margin-top:26px;
+    background:linear-gradient(170deg, rgba(30,38,64,.92), rgba(19,25,45,.95));
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    box-shadow:0 24px 60px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .results-card h2{margin:0 0 4px;font-size:1.15rem;letter-spacing:-.2px}
+  .results-sub{color:var(--muted);font-size:.85rem;margin:0 0 16px}
+  .summary-box{
+    background:rgba(255,255,255,.03);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    font-size:.88rem;
+    line-height:1.8;
+    white-space:pre-line;
+    color:#cfd9f0;
+    margin-bottom:18px;
+  }
+  .field-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .field label{
+    display:block;
+    font-size:.8rem;
+    color:var(--muted);
+    margin-bottom:5px;
+    font-weight:600;
+  }
+  .field input{
+    width:100%;
+    padding:11px 13px;
+    border-radius:11px;
+    border:1.5px solid var(--line);
+    background:var(--card2);
+    color:var(--text);
+    font:inherit;
+    font-size:.95rem;
+    transition:.18s;
+  }
+  .field input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(108,140,255,.18);
+  }
+  .fs-success{
+    color:var(--ok);
+    font-size:.9rem;
+    margin-top:12px;
+    font-weight:600;
+  }
+  .fs-error{
+    color:var(--bad);
+    font-size:.9rem;
+    margin-top:12px;
+    font-weight:600;
+  }
+  .fs-success:empty, .fs-error:empty{display:none}
+
+  @media (max-width:520px){
+    .card{padding:20px 16px}
+    .q-text{font-size:1.06rem}
+    .story{font-size:1rem;line-height:2.3}
+    .field-row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Object Pronouns Trainer</h1>
+    <p class="subtitle">Личные (объектные), личные (subject) и притяжательные прилагательные · 4 уровня</p>
+  </header>
+
+  <details class="cheat">
+    <summary>Таблица местоимений — шпаргалка</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Личное (subject)</th><th>Объектное</th><th>Притяж. прилаг.</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>I</td><td>me</td><td>my</td></tr>
+          <tr><td>you</td><td>you</td><td>your</td></tr>
+          <tr><td>he</td><td>him</td><td>his</td></tr>
+          <tr><td>she</td><td>her</td><td>her</td></tr>
+          <tr><td>it</td><td>it</td><td>its</td></tr>
+          <tr><td>we</td><td>us</td><td>our</td></tr>
+          <tr><td>they</td><td>them</td><td>their</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <nav class="levels" id="levels"></nav>
+  <main class="card" id="main"></main>
+
+  <!-- ===== ОТПРАВКА РЕЗУЛЬТАТОВ УЧИТЕЛЮ ===== -->
+  <section class="results-card" id="resultsCard">
+    <h2>📤 Отправить результаты учителю</h2>
+    <p class="results-sub">Введи имя и класс и нажми кнопку — учитель получит итоги через Formspree.</p>
+
+    <div class="summary-box" id="summaryBox">Пройди уровни, чтобы увидеть результаты.</div>
+
+    <form id="resultsForm" novalidate>
+      <div class="field-row">
+        <div class="field">
+          <label for="studentName">Имя</label>
+          <input type="text" id="studentName" name="name" placeholder="Иван Петров" required>
+        </div>
+        <div class="field">
+          <label for="studentClass">Класс</label>
+          <input type="text" id="studentClass" name="class" placeholder="7А" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn primary" id="submitBtn">Отправить результаты</button>
+      <div id="fsSuccess" class="fs-success"></div>
+      <div id="fsError" class="fs-error"></div>
+    </form>
+  </section>
+</div>
+
+<script>
+/* =========================================================
+   ДАННЫЕ
+   ========================================================= */
+const LEVELS = [
+  {
+    title: "Уровень 1",
+    subtitle: "Object pronouns",
+    desc: "Базовые объектные местоимения: me, you, him, her, it, us, them.",
+    type: "quiz",
+    questions: [
+      {
+        text: "I see Mary every day. → I see ___ every day.",
+        options: ["she", "her", "hers"],
+        answer: "her",
+        hint: "Mary — дополнение при глаголе see, значит нужно объектное местоимение her (не she)."
+      },
+      {
+        text: "Please help Tom and me. → Please help ___.",
+        options: ["we", "us", "our"],
+        answer: "us",
+        hint: "«Tom and me» = us. После глагола help ставим объектное местоимение."
+      },
+      {
+        text: "Do you like this song? → Do you like ___?",
+        options: ["it", "its", "them"],
+        answer: "it",
+        hint: "Неодушевлённый предмет в единственном числе → it."
+      },
+      {
+        text: "We invited John. → We invited ___.",
+        options: ["he", "him", "his"],
+        answer: "him",
+        hint: "John — мужчина, объектная форма от he → him."
+      },
+      {
+        text: "Give the book to the children. → Give the book to ___.",
+        options: ["they", "them", "their"],
+        answer: "them",
+        hint: "Множественное число (the children) → them. После предлога to — только объектная форма."
+      },
+      {
+        text: "My sister is talking to I. → My sister is talking to ___.",
+        options: ["I", "me", "my"],
+        answer: "me",
+        hint: "После предлога to личное местоимение I превращается в me."
+      },
+      {
+        text: "The teacher explained the rule to we. → ... to ___.",
+        options: ["us", "we", "our"],
+        answer: "us",
+        hint: "После предлога to: we → us."
+      },
+      {
+        text: "He bought flowers for his mother. → He bought flowers for ___.",
+        options: ["she", "her", "hers"],
+        answer: "her",
+        hint: "his mother — женщина; после предлога for ставим her."
+      }
+    ]
+  },
+
+  {
+    title: "Уровень 2",
+    subtitle: "Personal vs Possessive",
+    desc: "Учимся отличать объектные местоимения от притяжательных прилагательных.",
+    type: "quiz",
+    questions: [
+      {
+        text: "This is ___ book. (я)",
+        options: ["my", "me", "mine"],
+        answer: "my",
+        hint: "Перед существительным book стоит притяжательное прилагательное my."
+      },
+      {
+        text: "Look at ___ ! She is dancing. (она)",
+        options: ["she", "her", "hers"],
+        answer: "her",
+        hint: "После предлога at — объектное местоимение her."
+      },
+      {
+        text: "Give the pen to ___ , please. (они)",
+        options: ["they", "them", "their"],
+        answer: "them",
+        hint: "После предлога to — объектная форма them."
+      },
+      {
+        text: "___ house is very big. (они)",
+        options: ["Their", "Them", "They"],
+        answer: "Their",
+        hint: "Перед существительным house — притяжательное прилагательное Their."
+      },
+      {
+        text: "Can you see ___ ? (мы)",
+        options: ["we", "us", "our"],
+        answer: "us",
+        hint: "После глагола see — объектное местоимение us."
+      },
+      {
+        text: "___ is my best friend. (он)",
+        options: ["He", "Him", "His"],
+        answer: "He",
+        hint: "Это подлежащее предложения, поэтому личное местоимение He."
+      },
+      {
+        text: "He is washing ___ car. (он)",
+        options: ["him", "his", "he"],
+        answer: "his",
+        hint: "Перед существительным car — притяжательное прилагательное his."
+      },
+      {
+        text: "I met ___ sister yesterday. (она)",
+        options: ["her", "hers", "she"],
+        answer: "her",
+        hint: "Перед существительным sister — her (притяжательное прилагательное)."
+      }
+    ]
+  },
+
+  {
+    title: "Уровень 3",
+    subtitle: "Mixed practice",
+    desc: "Смешанные предложения: объектные, личные (subject) и притяжательные прилагательные.",
+    type: "quiz",
+    questions: [
+      {
+        text: "Please call ___ tomorrow. (я)",
+        options: ["I", "me", "my"],
+        answer: "me",
+        hint: "После глагола call — объектное местоимение me."
+      },
+      {
+        text: "She gave ___ the keys. (он)",
+        options: ["he", "him", "his"],
+        answer: "him",
+        hint: "После глагола gave нужно объектное местоимение him."
+      },
+      {
+        text: "___ are going to the park. (мы)",
+        options: ["We", "Us", "Our"],
+        answer: "We",
+        hint: "Это подлежащее, поэтому личное местоимение We."
+      },
+      {
+        text: "We need ___ help. (они)",
+        options: ["they", "them", "their"],
+        answer: "their",
+        hint: "Перед существительным help — притяжательное прилагательное their."
+      },
+      {
+        text: "The cat licked ___ paw. (оно)",
+        options: ["it's", "its", "it"],
+        answer: "its",
+        hint: "Принадлежность животному — its (без апострофа). it's = it is."
+      },
+      {
+        text: "Can you help ___ ? (мы)",
+        options: ["we", "us", "our"],
+        answer: "us",
+        hint: "После глагола help — объектное местоимение us."
+      },
+      {
+        text: "I don't know ___ name. (она)",
+        options: ["she", "her", "his"],
+        answer: "her",
+        hint: "Перед существительным name — притяжательное прилагательное her."
+      },
+      {
+        text: "Please don't touch ___ phone. (я)",
+        options: ["my", "mine", "me"],
+        answer: "my",
+        hint: "Перед существительным phone → my."
+      }
+    ]
+  },
+
+  {
+    title: "Уровень 4",
+    subtitle: "Story challenge",
+    desc: "Вставь подходящие местоимения в рассказ. Выбирай из выпадающих списков.",
+    type: "story",
+    story: [
+      { type: "text", value: "Anna is my best friend. I met " },
+      { type: "blank", options: ["she", "her", "hers"], answer: "her",
+        why: "после глагола met нужно объектное местоимение her" },
+      { type: "text", value: " at school, and we quickly became friends. " },
+      { type: "blank", options: ["She", "Her", "Hers"], answer: "She",
+        why: "это подлежащее предложения, поэтому личное местоимение She" },
+      { type: "text", value: " is very kind, and I really like " },
+      { type: "blank", options: ["she", "her", "hers"], answer: "her",
+        why: "после глагола like — объектное местоимение her" },
+      { type: "text", value: ". Yesterday she invited " },
+      { type: "blank", options: ["I", "me", "my"], answer: "me",
+        why: "после глагола invited — объектное местоимение me (не I)" },
+      { type: "text", value: " to her house. We played with " },
+      { type: "blank", options: ["she", "her", "hers"], answer: "her",
+        why: "перед существительным dog — притяжательное прилагательное her" },
+      { type: "text", value: " dog and it was really funny. Anna's brother joined " },
+      { type: "blank", options: ["we", "us", "our"], answer: "us",
+        why: "после глагола joined — объектное местоимение us" },
+      { type: "text", value: ". He showed " },
+      { type: "blank", options: ["we", "us", "our"], answer: "us",
+        why: "после глагола showed — объектное местоимение us" },
+      { type: "text", value: " his new bike, and " },
+      { type: "blank", options: ["we", "us", "our"], answer: "we",
+        why: "это подлежащее, поэтому личное местоимение we" },
+      { type: "text", value: " liked it very much." }
+    ]
+  }
+];
+
+/* =========================================================
+   СОСТОЯНИЕ
+   ========================================================= */
+const state = { level: 0, qIndex: 0, correct: 0, answered: false };
+const progress = {};   // { levelIndex: { correct, total } }
+
+const mainEl = document.getElementById("main");
+const navEl  = document.getElementById("levels");
+
+/* =========================================================
+   НАВИГАЦИЯ ПО УРОВНЯМ
+   ========================================================= */
+function renderNav() {
+  navEl.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const btn = document.createElement("button");
+    btn.className = "level-btn" +
+      (i === state.level ? " active" : "") +
+      (progress[i] ? " done" : "");
+    btn.innerHTML =
+      `<span class="lv-num">${i + 1}</span>` +
+      `<span class="lv-txt">${lv.subtitle}</span>` +
+      (progress[i] ? `<span class="lv-check">✓</span>` : "");
+    btn.addEventListener("click", () => openLevel(i));
+    navEl.appendChild(btn);
+  });
+}
+
+function openLevel(i) {
+  state.level = i;
+  state.qIndex = 0;
+  state.correct = 0;
+  state.answered = false;
+  renderNav();
+  if (LEVELS[i].type === "story") renderStory();
+  else renderQuestion();
+}
+
+/* =========================================================
+   ОБЩИЕ БЛОКИ
+   ========================================================= */
+function levelHeadHTML(lv) {
+  return `<div class="lv-head">
+      <div class="lv-badge">${lv.title}</div>
+      <h2>${lv.subtitle}</h2>
+      <p class="lv-desc">${lv.desc}</p>
+    </div>`;
+}
+
+/* =========================================================
+   УРОВНИ 1–3: ВОПРОС С ВАРИАНТАМИ
+   ========================================================= */
+function renderQuestion() {
+  const lv = LEVELS[state.level];
+  const q = lv.questions[state.qIndex];
+  const total = lv.questions.length;
+  state.answered = false;
+
+  const pct = (state.qIndex / total) * 100;
+
+  mainEl.innerHTML = `
+    ${levelHeadHTML(lv)}
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>Вопрос ${state.qIndex + 1} из ${total}</span>
+        <span class="score-pill">✓ ${state.correct}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="question">
+      <p class="q-text">${q.text.replace("___", '<span class="blank">?</span>')}</p>
+      <div class="options">
+        ${q.options.map(o => `<button class="option" data-v="${o}">${o}</button>`).join("")}
+      </div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions" id="actions"></div>
+  `;
+
+  mainEl.querySelectorAll(".option").forEach(btn => {
+    btn.addEventListener("click", () => handleAnswer(btn, q, total));
+  });
+}
+
+function handleAnswer(btn, q, total) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const ok = btn.dataset.v === q.answer;
+  if (ok) state.correct++;
+
+  mainEl.querySelectorAll(".option").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+
+  const fill = mainEl.querySelector(".progress-fill");
+  if (fill) fill.style.width = ((state.qIndex + 1) / total) * 100 + "%";
+
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback show " + (ok ? "ok" : "bad");
+  fb.innerHTML = `
+    <div class="fb-title">${ok ? "✅ Верно!" : "❌ Неверно"}</div>
+    <div class="fb-text">${
+      ok ? q.hint : `Правильный ответ: <b>${q.answer}</b>. ${q.hint}`
+    }</div>`;
+
+  const isLast = state.qIndex === total - 1;
+  const actions = document.getElementById("actions");
+  const next = document.createElement("button");
+  next.className = "btn primary";
+  next.textContent = isLast ? "Показать результат →" : "Далее →";
+  next.addEventListener("click", () => {
+    if (isLast) finishLevel();
+    else { state.qIndex++; renderQuestion(); }
+  });
+  actions.appendChild(next);
+}
+
+/* =========================================================
+   УРОВЕНЬ 4: РАССКАЗ С ПРОПУСКАМИ
+   ========================================================= */
+function renderStory() {
+  const lv = LEVELS[state.level];
+  state.answered = false;
+  state.correct = 0;
+
+  const blanksCount = lv.story.filter(s => s.type === "blank").length;
+
+  mainEl.innerHTML = `
+    ${levelHeadHTML(lv)}
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>Заполни все пропуски</span>
+        <span class="score-pill" id="storyScore">0 / ${blanksCount}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div class="story" id="story"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions" id="actions">
+      <button class="btn primary" id="checkStory">Проверить ответы</button>
+    </div>
+  `;
+
+  const storyEl = document.getElementById("story");
+  let idx = 0;
+
+  lv.story.forEach(seg => {
+    if (seg.type === "text") {
+      storyEl.appendChild(document.createTextNode(seg.value));
+    } else {
+      const sel = document.createElement("select");
+      sel.className = "blank-select";
+      sel.dataset.answer = seg.answer;
+      sel.dataset.idx = idx++;
+      sel.setAttribute("aria-label", "Выбери местоимение");
+      sel.innerHTML = `<option value="">—</option>` +
+        seg.options.map(o => `<option value="${o}">${o}</option>`).join("");
+      storyEl.appendChild(sel);
+    }
+  });
+
+  document.getElementById("checkStory").addEventListener("click", checkStory);
+}
+
+function checkStory() {
+  if (state.answered) return;
+
+  const lv = LEVELS[state.level];
+  const blankSegs = lv.story.filter(s => s.type === "blank");
+  const sels = Array.from(document.querySelectorAll(".blank-select"));
+
+  if (sels.some(s => !s.value)) {
+    const fb = document.getElementById("feedback");
+    fb.className = "feedback show bad";
+    fb.innerHTML = `<div class="fb-text">Пожалуйста, заполни все пропуски 🙂</div>`;
+    return;
+  }
+
+  state.answered = true;
+  let correct = 0;
+  const wrong = [];
+
+  sels.forEach((s, i) => {
+    s.disabled = true;
+    if (s.value === s.dataset.answer) {
+      s.classList.add("correct");
+      correct++;
+    } else {
+      s.classList.add("wrong");
+      wrong.push({ got: s.value, ans: s.dataset.answer, why: blankSegs[i].why });
+    }
+  });
+
+  state.correct = correct;
+
+  const fill = mainEl.querySelector(".progress-fill");
+  if (fill) fill.style.width = "100%";
+  const scorePill = document.getElementById("storyScore");
+  if (scorePill) scorePill.textContent = `${correct} / ${sels.length}`;
+
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback show " + (wrong.length === 0 ? "ok" : "bad");
+
+  let html = `<div class="fb-title">${
+    wrong.length === 0
+      ? "🎉 Отлично! Все местоимения на месте."
+      : `Правильно ${correct} из ${sels.length}`
+  }</div>`;
+
+  if (wrong.length) {
+    html += `<ul class="fb-list">` + wrong.map(w =>
+      `<li><b>${w.got}</b> → <b class="good">${w.ans}</b> — ${w.why}</li>`
+    ).join("") + `</ul>`;
+  }
+  fb.innerHTML = html;
+
+  const actions = document.getElementById("actions");
+  actions.innerHTML = "";
+  const btn = document.createElement("button");
+  btn.className = "btn primary";
+  btn.textContent = "Показать результат →";
+  btn.addEventListener("click", finishLevel);
+  actions.appendChild(btn);
+}
+
+/* =========================================================
+   ИТОГИ УРОВНЯ
+   ========================================================= */
+function finishLevel() {
+  const lv = LEVELS[state.level];
+  const total = lv.type === "story"
+    ? lv.story.filter(s => s.type === "blank").length
+    : lv.questions.length;
+
+  progress[state.level] = { correct: state.correct, total };
+  renderNav();
+  updateSummaryBox();
+  renderResult();
+}
+
+function renderResult() {
+  const lv = LEVELS[state.level];
+  const p = progress[state.level];
+  const pct = Math.round((p.correct / p.total) * 100);
+
+  let emoji = "💪", msg = "Есть над чем поработать — вернись к шпаргалке и попробуй снова.";
+  if (pct >= 90)      { emoji = "🏆"; msg = "Блестяще! Ты отлично чувствуешь разницу между местоимениями."; }
+  else if (pct >= 70) { emoji = "🎉"; msg = "Хороший результат! Ещё немного практики — и будет идеально."; }
+  else if (pct >= 50) { emoji = "👍"; msg = "Неплохо, но стоит повторить правило и пройти уровень ещё раз."; }
+
+  const hasNext = state.level < LEVELS.length - 1;
+
+  mainEl.innerHTML = `
+    <div class="result">
+      <div class="result-emoji">${emoji}</div>
+      <h2>${lv.title} · ${lv.subtitle}</h2>
+      <div class="result-score">${p.correct} / ${p.total}</div>
+      <div class="result-pct">${pct}%</div>
+      <p class="result-msg">${msg}</p>
+      <div class="actions center" id="resultActions"></div>
+    </div>
+  `;
+
+  const actions = document.getElementById("resultActions");
+
+  const again = document.createElement("button");
+  again.className = "btn ghost";
+  again.textContent = "↻ Пройти заново";
+  again.addEventListener("click", () => openLevel(state.level));
+  actions.appendChild(again);
+
+  if (hasNext) {
+    const next = document.createElement("button");
+    next.className = "btn primary";
+    next.textContent = "Следующий уровень →";
+    next.addEventListener("click", () => openLevel(state.level + 1));
+    actions.appendChild(next);
+  } else {
+    const restart = document.createElement("button");
+    restart.className = "btn primary";
+    restart.textContent = "Начать с первого уровня";
+    restart.addEventListener("click", () => {
+      Object.keys(progress).forEach(k => delete progress[k]);
+      updateSummaryBox();
+      openLevel(0);
+    });
+    actions.appendChild(restart);
+  }
+}
+
+/* =========================================================
+   ПРЕВЬЮ РЕЗУЛЬТАТОВ
+   ========================================================= */
+function buildSummary() {
+  const lines = [];
+  let totalCorrect = 0, totalQuestions = 0;
+
+  LEVELS.forEach((lv, i) => {
+    const total = lv.type === "story"
+      ? lv.story.filter(s => s.type === "blank").length
+      : lv.questions.length;
+    const p = progress[i];
+
+    if (p) {
+      lines.push(`Уровень ${i + 1} (${lv.subtitle}): ${p.correct}/${p.total}`);
+      totalCorrect += p.correct;
+    } else {
+      lines.push(`Уровень ${i + 1} (${lv.subtitle}): не пройден`);
+    }
+    totalQuestions += total;
+  });
+
+  lines.push(`Итого: ${totalCorrect}/${totalQuestions}`);
+  return lines.join("\n");
+}
+
+function updateSummaryBox() {
+  const box = document.getElementById("summaryBox");
+  if (!box) return;
+  box.textContent = Object.keys(progress).length
+    ? buildSummary()
+    : "Пройди уровни, чтобы увидеть результаты.";
+}
+
+/* =========================================================
+   ОТПРАВКА РЕЗУЛЬТАТОВ В FORMSPREE
+   ========================================================= */
+const FORM_ENDPOINT = "https://formspree.io/f/xbgoedbr";
+
+document.getElementById("resultsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const form = e.target;
+  const nameEl = document.getElementById("studentName");
+  const classEl = document.getElementById("studentClass");
+  const btn = document.getElementById("submitBtn");
+  const successEl = document.getElementById("fsSuccess");
+  const errorEl = document.getElementById("fsError");
+
+  successEl.textContent = "";
+  errorEl.textContent = "";
+
+  const name = nameEl.value.trim();
+  const className = classEl.value.trim();
+
+  if (!name || !className) {
+    errorEl.textContent = "Пожалуйста, заполни имя и класс.";
+    return;
+  }
+
+  const payload = {
+    name: name,
+    class: className,
+    results: buildSummary(),
+    _subject: `Результаты тренажёра: ${name}, ${className}`
+  };
+
+  btn.disabled = true;
+  btn.textContent = "Отправка…";
+
+  try {
+    const res = await fetch(FORM_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      successEl.textContent = "✅ Результаты отправлены учителю!";
+      form.reset();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      const msg = data.errors?.map(err => err.message).join(", ") || "Попробуй ещё раз.";
+      errorEl.textContent = "❌ Ошибка отправки: " + msg;
+    }
+  } catch (err) {
+    errorEl.textContent = "❌ Не удалось отправить. Проверь интернет-соединение.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Отправить результаты";
+  }
+});
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+renderNav();
+updateSummaryBox();
+openLevel(0);
+</script>
+</body>
+</html>
