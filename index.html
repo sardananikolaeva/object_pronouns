@@ -253,7 +253,7 @@
   .result-pct{font-size:.95rem;color:var(--ok);font-weight:700;margin-bottom:8px}
   .result-msg{color:var(--muted);margin:0 auto;max-width:400px;font-size:.92rem}
 
-  /* ---------- RESULTS / FORMSPREE ---------- */
+  /* ---------- RESULTS / WEB3FORMS ---------- */
   .results-card{
     margin-top:26px;
     background:linear-gradient(170deg, rgba(30,38,64,.92), rgba(19,25,45,.95));
@@ -356,14 +356,16 @@
   <nav class="levels" id="levels"></nav>
   <main class="card" id="main"></main>
 
-  <!-- ===== ОТПРАВКА РЕЗУЛЬТАТОВ УЧИТЕЛЮ ===== -->
+  <!-- ===== ОТПРАВКА РЕЗУЛЬТАТОВ УЧИТЕЛЮ (Web3Forms) ===== -->
   <section class="results-card" id="resultsCard">
     <h2>📤 Отправить результаты учителю</h2>
-    <p class="results-sub">Введи имя и класс и нажми кнопку — учитель получит итоги через Formspree.</p>
+    <p class="results-sub">Введи имя и класс и нажми кнопку — учитель получит итоги.</p>
 
     <div class="summary-box" id="summaryBox">Пройди уровни, чтобы увидеть результаты.</div>
 
     <form id="resultsForm" novalidate>
+      <input type="hidden" name="access_key" value="8e640881-ef4e-4474-b5cf-e304305c1299">
+
       <div class="field-row">
         <div class="field">
           <label for="studentName">Имя</label>
@@ -371,7 +373,7 @@
         </div>
         <div class="field">
           <label for="studentClass">Класс</label>
-          <input type="text" id="studentClass" name="class" placeholder="7А" required>
+          <input type="text" id="studentClass" name="student_class" placeholder="7А" required>
         </div>
       </div>
 
@@ -922,9 +924,10 @@ function updateSummaryBox() {
 }
 
 /* =========================================================
-   ОТПРАВКА РЕЗУЛЬТАТОВ В FORMSPREE
+   ОТПРАВКА РЕЗУЛЬТАТОВ В WEB3FORMS
    ========================================================= */
-const FORM_ENDPOINT = "https://formspree.io/f/xbgoedbr";
+const FORM_ENDPOINT = "https://api.web3forms.com/submit";
+const ACCESS_KEY = "8e640881-ef4e-4474-b5cf-e304305c1299";
 
 document.getElementById("resultsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -940,18 +943,20 @@ document.getElementById("resultsForm").addEventListener("submit", async (e) => {
   errorEl.textContent = "";
 
   const name = nameEl.value.trim();
-  const className = classEl.value.trim();
+  const studentClass = classEl.value.trim();
 
-  if (!name || !className) {
+  if (!name || !studentClass) {
     errorEl.textContent = "Пожалуйста, заполни имя и класс.";
     return;
   }
 
   const payload = {
+    access_key: ACCESS_KEY,
     name: name,
-    class: className,
+    student_class: studentClass,
     results: buildSummary(),
-    _subject: `Результаты тренажёра: ${name}, ${className}`
+    subject: `Результаты тренажёра: ${name}, ${studentClass}`,
+    from_name: "Object Pronouns Trainer"
   };
 
   btn.disabled = true;
@@ -964,18 +969,21 @@ document.getElementById("resultsForm").addEventListener("submit", async (e) => {
         "Content-Type": "application/json",
         "Accept": "application/json"
       },
+      redirect: false,
       body: JSON.stringify(payload)
     });
 
-    if (res.ok) {
+    const data = await res.json().catch(() => ({}));
+    console.log("Web3Forms response:", data);
+
+    if (res.ok && data.success) {
       successEl.textContent = "✅ Результаты отправлены учителю!";
       form.reset();
     } else {
-      const data = await res.json().catch(() => ({}));
-      const msg = data.errors?.map(err => err.message).join(", ") || "Попробуй ещё раз.";
-      errorEl.textContent = "❌ Ошибка отправки: " + msg;
+      errorEl.textContent = "❌ Ошибка отправки: " + (data.message || "Попробуй ещё раз.");
     }
   } catch (err) {
+    console.error("Web3Forms error:", err);
     errorEl.textContent = "❌ Не удалось отправить. Проверь интернет-соединение.";
   } finally {
     btn.disabled = false;
