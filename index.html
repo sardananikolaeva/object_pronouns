@@ -359,7 +359,7 @@
   <!-- ===== ОТПРАВКА РЕЗУЛЬТАТОВ УЧИТЕЛЮ (Web3Forms) ===== -->
   <section class="results-card" id="resultsCard">
     <h2>📤 Отправить результаты учителю</h2>
-    <p class="results-sub">Введи имя, класс и email и нажми кнопку — учитель получит итоги.</p>
+    <p class="results-sub">Введи имя и класс и нажми кнопку — учитель получит итоги.</p>
 
     <div class="summary-box" id="summaryBox">Пройди уровни, чтобы увидеть результаты.</div>
 
@@ -374,17 +374,6 @@
         <div class="field">
           <label for="studentClass">Класс</label>
           <input type="text" id="studentClass" name="класс" placeholder="7А" required>
-        </div>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label for="studentEmail">Email (для ответа)</label>
-          <input type="email" id="studentEmail" name="email" placeholder="student@example.com" required>
-        </div>
-        <div class="field">
-          <label for="teacherEmail">Email учителя</label>
-          <input type="email" id="teacherEmail" name="teacher_email" placeholder="teacher@example.com">
         </div>
       </div>
 
@@ -946,7 +935,6 @@ document.getElementById("resultsForm").addEventListener("submit", async (e) => {
   const form = e.target;
   const nameEl = document.getElementById("studentName");
   const classEl = document.getElementById("studentClass");
-  const emailEl = document.getElementById("studentEmail");
   const btn = document.getElementById("submitBtn");
   const successEl = document.getElementById("fsSuccess");
   const errorEl = document.getElementById("fsError");
@@ -956,10 +944,9 @@ document.getElementById("resultsForm").addEventListener("submit", async (e) => {
 
   const name = nameEl.value.trim();
   const studentClass = classEl.value.trim();
-  const email = emailEl.value.trim();
 
-  if (!name || !studentClass || !email) {
-    errorEl.textContent = "Пожалуйста, заполни имя, класс и email.";
+  if (!name || !studentClass) {
+    errorEl.textContent = "Пожалуйста, заполни имя и класс.";
     return;
   }
 
@@ -967,7 +954,6 @@ document.getElementById("resultsForm").addEventListener("submit", async (e) => {
     access_key: ACCESS_KEY,
     name: name,
     "класс": studentClass,
-    email: email,
     message: buildSummary(),
     subject: `Результаты тренажёра: ${name}, ${studentClass}`,
     from_name: "Object Pronouns Trainer"
